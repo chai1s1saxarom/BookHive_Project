@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}Редактировать сообщение - Книголюбы{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil me-2"></i>Редактировать сообщение
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <!-- Информация о контексте -->
+                <div class="alert alert-info">
+                    <div class="d-flex">
+                        <div class="flex-shrink-0">
+                            <i class="bi bi-info-circle fs-4"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <p class="mb-1"><strong>Клуб:</strong> {{ club.name }}</p>
+                            <p class="mb-1"><strong>Обсуждение:</strong> {{ discussion.title }}</p>
+                            <p class="mb-0"><strong>Ваше сообщение:</strong> {{ message.content|truncatechars:100 }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Форма редактирования -->
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.content.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-chat-text me-1"></i>Текст сообщения
+                        </label>
+                        {{ form.content }}
+                        {% if form.content.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.content.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Отредактируйте текст вашего сообщения. Изменения будут видны всем участникам.
+                            <span id="char-counter" class="text-muted float-end">{{ message.content|length }}/5000</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Оригинальное сообщение для сравнения -->
+                    <div class="mb-4">
+                        <details>
+                            <summary class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-eye me-1"></i>Показать оригинал
+                            </summary>
+                            <div class="card mt-2">
+                                <div class="card-body bg-light">
+                                    <p class="mb-0">{{ message.content|linebreaks }}</p>
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock"></i> {{ message.created_at|date:"d.m.Y H:i" }}
+                                    </small>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                    
+                    <!-- Кнопки действий -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'discussion_detail' club.id discussion.id %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Отмена
+                        </a>
+                        <div>
+                            <button type="submit" class="btn btn-warning" id="submit-btn">
+                                <i class="bi bi-check-circle me-1"></i>Сохранить изменения
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-muted">
+                <small>
+                    <i class="bi bi-lightbulb me-1"></i>
+                    После редактирования в сообщении появится отметка об изменении
+                </small>
+            </div>
+        </div>
+        
+        <!-- История изменений (если есть) -->
+        {% if message.updated_at != message.created_at %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>История изменений</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-plus-circle text-success me-2"></i>
+                        <strong>Создано:</strong> {{ message.created_at|date:"d.m.Y H:i" }}
+                    </li>
+                    <li>
+                        <i class="bi bi-pencil text-warning me-2"></i>
+                        <strong>Последнее изменение:</strong> {{ message.updated_at|date:"d.m.Y H:i" }}
+                        ({{ message.updated_at|timesince }} назад)
+                    </li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Счетчик символов
+        const contentTextarea = document.getElementById('{{ form.content.id_for_label }}');
+        const charCounter = document.getElementById('char-counter');
+        
+        if (contentTextarea && charCounter) {
+            function updateCharCounter() {
+                const length = contentTextarea.value.length;
+                charCounter.textContent = `${length}/5000`;
+                
+                if (length > 5000) {
+                    charCounter.classList.remove('text-muted');
+                    charCounter.classList.add('text-danger');
+                } else if (length > 4500) {
+                    charCounter.classList.remove('text-muted', 'text-danger');
+                    charCounter.classList.add('text-warning');
+                } else {
+                    charCounter.classList.remove('text-warning', 'text-danger');
+                    charCounter.classList.add('text-muted');
+                }
+            }
+            
+            contentTextarea.addEventListener('input', updateCharCounter);
+            updateCharCounter(); // Инициализация
+            
+            // Автоувеличение высоты textarea
+            contentTextarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+            
+            // Инициализация высоты
+            contentTextarea.style.height = 'auto';
+            contentTextarea.style.height = (contentTextarea.scrollHeight) + 'px';
+        }
+        
+        // Валидация формы
+        const form = document.querySelector('form');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        if (form && submitBtn) {
+            form.addEventListener('submit', function(e) {
+                const content = contentTextarea ? contentTextarea.value.trim() : '';
+                
+                if (!content || content.length < 1) {
+                    e.preventDefault();
+                    alert('Сообщение не может быть пустым');
+                    return false;
+                }
+                
+                if (content.length > 5000) {
+                    e.preventDefault();
+                    alert('Сообщение слишком длинное. Максимум 5000 символов.');
+                    return false;
+                }
+                
+                // Блокировка кнопки отправки
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Сохранение...';
+                
+                return true;
+            });
+        }
+        
+        // Подтверждение выхода без сохранения
+        window.addEventListener('beforeunload', function(e) {
+            if (contentTextarea && contentTextarea.value !== '{{ message.content|escapejs }}') {
+                e.preventDefault();
+                e.returnValue = 'У вас есть несохраненные изменения. Вы уверены, что хотите уйти?';
+            }
+        });
+    });
+</script>
+
+<style>
+    .form-control {
+        border-radius: 8px;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        transition: all 0.3s;
+    }
+    
+    .form-control:focus {
+        border-color: #fd7e14;
+        box-shadow: 0 0 0 0.25rem rgba(253, 126, 20, 0.25);
+    }
+    
+    textarea.form-control {
+        min-height: 150px;
+        resize: vertical;
+    }
+    
+    .btn-warning {
+        background-color: #fd7e14;
+        border-color: #fd7e14;
+        color: white;
+    }
+    
+    .btn-warning:hover {
+        background-color: #e66a00;
+        border-color: #e66a00;
+        color: white;
+    }
+    
+    details summary {
+        cursor: pointer;
+        outline: none;
+    }
+    
+    details[open] summary {
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}

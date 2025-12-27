@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}🍯 BookHive - Улей для книголюбов{% endblock %}
+
+{% block content %}
+<div class="honey-gradient mb-5 p-4 rounded-3">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-4"><i class="bi bi-book-half"></i> Добро пожаловать в BookHive!</h1>
+            <div class="mt-4">
+                <a class="btn btn-primary btn-lg me-3" href="{% url 'club_list' %}" role="button">
+                    <i class="bi bi-people me-1"></i> Найти клуб
+                </a>
+                <a class="btn btn-outline-primary btn-lg" href="{% url 'book_list' %}" role="button">
+                    <i class="bi bi-book me-1"></i> Смотреть книги
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4 text-center">
+            <i class="bi bi-houses-fill" style="font-size: 10rem; color: var(--honey-primary); opacity: 0.8;"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 text-center border-primary" style="border-color: var(--honey-primary) !important;">
+            <div class="card-body">
+                <i class="bi bi-people-fill display-4 mb-3" style="color: var(--honey-primary);"></i>
+                <h3 class="card-title">Клубы</h3>
+                <p class="card-text">Присоединяйтесь к тематическим клубам и обсуждайте книги с единомышленниками.</p>
+                <a href="{% url 'club_list' %}" class="btn btn-primary">Найти клуб</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 text-center border-primary" style="border-color: var(--honey-primary) !important;">
+            <div class="card-body">
+                <i class="bi bi-book-fill display-4 mb-3" style="color: var(--honey-primary);"></i>
+                <h3 class="card-title">Книги</h3>
+                <p class="card-text">Делитесь своими литературными находками и собирайте коллекцию любимых книг.</p>
+                <a href="{% url 'book_list' %}" class="btn btn-primary">Смотреть книги</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 text-center border-primary" style="border-color: var(--honey-primary) !important;">
+            <div class="card-body">
+                <i class="bi bi-chat-heart-fill display-4 mb-3" style="color: var(--honey-primary);"></i>
+                <h3 class="card-title">Обсуждения</h3>
+                <p class="card-text">Общайтесь с другими книголюбами, делитесь мнениями и находите новых друзей.</p>
+                <a href="{% url 'register' %}" class="btn btn-primary">Присоединиться</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="mb-4"><i class="bi bi-bookmark-heart"></i> Последние добавленные книги</h2>
+<div class="row">
+    {% for book in books %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h5 class="card-title">{{ book.title }}</h5>
+                    <span class="honey-badge">Новое</span>
+                </div>
+                <p class="card-text"><strong>Автор:</strong> {{ book.author.name }}</p>
+                <p class="card-text text-muted small">{{ book.description|truncatechars:100 }}</p>
+                <a href="{% url 'book_detail' book.id %}" class="btn btn-primary">
+                    <i class="bi bi-eye me-1"></i> Подробнее
+                </a>
+            </div>
+            <div class="card-footer" style="background-color: var(--honey-light); border-top: 1px solid var(--honey-accent);">
+                <small class="text-muted">Добавлено: {{ book.created_at|date:"d.m.Y" }}</small>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center honey-gradient">
+            <i class="bi bi-info-circle me-2"></i>
+            Пока нет добавленных книг. Будьте первым, кто поделится находкой!
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

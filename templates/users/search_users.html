@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Поиск друзей - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            <!-- Фильтры поиска -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-funnel"></i> Фильтры</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" id="searchForm">
+                        <div class="mb-3">
+                            <label class="form-label">Имя пользователя</label>
+                            {{ form.username }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Имя</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Фамилия</label>
+                            {{ form.last_name }}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Искать
+                        </button>
+                        <a href="{% url 'search_users' %}" class="btn btn-outline-secondary w-100 mt-2">
+                            <i class="bi bi-x-circle"></i> Сбросить
+                        </a>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Подсказки -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> Советы</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small">
+                        <li>Ищите по части имени</li>
+                        <li>Можно найти друзей по интересам</li>
+                        <li>Проверяйте профили перед отправкой запроса</li>
+                        <li>Отправляйте персонализированные запросы</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Поиск друзей</h2>
+                <div>
+                    <a href="{% url 'friends_list' %}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Мои друзья
+                    </a>
+                    <a href="{% url 'friend_requests' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-envelope"></i> Запросы
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Результаты поиска -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        Результаты поиска
+                        {% if request.GET %}
+                            <small class="text-muted">({{ page_obj.paginator.count }} найдено)</small>
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if page_obj %}
+                        {% for user_data in page_obj %}
+                            {% with user=user_data.user friendship_status=user_data.friendship_status friendship=user_data.friendship %}
+                            <div class="border rounded p-3 mb-3">
+                                <div class="row align-items-center">
+                                    <div class="col-md-2 text-center">
+                                        {% if user.profile.profile_picture %}
+                                            <img src="{{ user.profile.profile_picture.url }}" 
+                                                 class="rounded-circle img-fluid" 
+                                                 style="width: 80px; height: 80px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" 
+                                                 style="width: 80px; height: 80px; background-color: var(--honey-accent); color: #5D4037;">
+                                                {{ user.username|first|upper }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h5 class="mb-1">
+                                            <a href="{% url 'user_detail' user.username %}" class="text-decoration-none">
+                                                {{ user.get_full_name|default:user.username }}
+                                            </a>
+                                        </h5>
+                                        <p class="text-muted mb-1">@{{ user.username }}</p>
+                                        {% if user.profile.bio %}
+                                        <p class="mb-1 small">{{ user.profile.bio|truncatechars:100 }}</p>
+                                        {% endif %}
+                                        {% if user.profile.location %}
+                                        <p class="mb-0 small">
+                                            <i class="bi bi-geo-alt"></i> {{ user.profile.location }}
+                                        </p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        {% if friendship_status == 'no_request' %}
+                                            <a href="{% url 'send_friend_request' %}?username={{ user.username }}" 
+                                               class="btn btn-primary w-100 mb-2">
+                                                <i class="bi bi-person-plus"></i> Добавить в друзья
+                                            </a>
+                                        {% elif friendship_status == 'pending' %}
+                                            {% if friendship.sender == request.user %}
+                                                <span class="badge bg-warning mb-2">Ожидает ответа</span>
+                                                <a href="{% url 'cancel_friend_request' friendship.pk %}" 
+                                                   class="btn btn-outline-secondary w-100">
+                                                    <i class="bi bi-x-circle"></i> Отменить
+                                                </a>
+                                            {% else %}
+                                                <span class="badge bg-info mb-2">Приглашение получено</span>
+                                                <a href="{% url 'respond_friend_request' friendship.pk 'accept' %}" 
+                                                   class="btn btn-success w-100 mb-1">
+                                                    <i class="bi bi-check-lg"></i> Принять
+                                                </a>
+                                                <a href="{% url 'respond_friend_request' friendship.pk 'reject' %}" 
+                                                   class="btn btn-outline-danger w-100">
+                                                    <i class="bi bi-x-lg"></i> Отклонить
+                                                </a>
+                                            {% endif %}
+                                        {% elif friendship_status == 'accepted' %}
+                                            <span class="badge bg-success mb-2">Друг</span>
+                                            <a href="{% url 'remove_friend' user.id %}" 
+                                               class="btn btn-outline-danger w-100"
+                                               onclick="return confirm('Удалить {{ user.username }} из друзей?')">
+                                                <i class="bi bi-person-dash"></i> Удалить
+                                            </a>
+                                        {% elif friendship_status == 'rejected' or friendship_status == 'blocked' %}
+                                            <span class="badge bg-secondary mb-2">Не в друзьях</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endwith %}
+                        {% endfor %}
+                        
+                        <!-- Пагинация -->
+                        {% if page_obj.paginator.num_pages > 1 %}
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination justify-content-center">
+                                {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">&laquo; Первая</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Назад</a>
+                                </li>
+                                {% endif %}
+                                
+                                {% for num in page_obj.paginator.page_range %}
+                                    {% if page_obj.number == num %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ num }}</span>
+                                    </li>
+                                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                                    </li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Вперед</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Последняя &raquo;</a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        {% if request.GET %}
+                            <div class="alert alert-warning text-center">
+                                <i class="bi bi-search display-4 text-warning mb-3"></i>
+                                <h4>Пользователи не найдены</h4>
+                                <p>Попробуйте изменить критерии поиска или уточните запрос</p>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info text-center">
+                                <i class="bi bi-search display-4 text-info mb-3"></i>
+                                <h4>Начните поиск</h4>
+                                <p>Введите имя пользователя, имя или фамилию в поле поиска</p>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 1px solid var(--honey-accent);
+        background-color: var(--wax-color);
+    }
+    
+    .card-header {
+        background-color: var(--honey-light);
+        border-bottom: 1px solid var(--honey-accent);
+    }
+    
+    .border {
+        border-color: var(--honey-accent) !important;
+        background-color: var(--wax-color);
+    }
+    
+    .pagination .page-link {
+        color: #5D4037;
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+    }
+    
+    .pagination .page-link:hover {
+        background-color: var(--honey-light);
+        border-color: var(--honey-primary);
+    }
+    
+    .pagination .active .page-link {
+        background-color: var(--honey-primary);
+        border-color: var(--honey-secondary);
+        color: #5D4037;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Автозаполнение полей формы из URL параметров
+    const urlParams = new URLSearchParams(window.location.search);
+    const form = document.getElementById('searchForm');
+    
+    // Предзаполняем поля из URL
+    if (urlParams.has('username')) {
+        form.querySelector('[name="username"]').value = urlParams.get('username');
+    }
+    if (urlParams.has('first_name')) {
+        form.querySelector('[name="first_name"]').value = urlParams.get('first_name');
+    }
+    if (urlParams.has('last_name')) {
+        form.querySelector('[name="last_name"]').value = urlParams.get('last_name');
+    }
+    
+    // Очистка формы
+    const resetBtn = document.querySelector('a[href="{% url 'users:search_users' %}"]');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function(e) {
+            if (!confirm('Очистить все поля поиска?')) {
+                e.preventDefault();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

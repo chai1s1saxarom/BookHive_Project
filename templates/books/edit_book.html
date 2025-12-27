@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Редактировать {{ book.title }} - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">Редактировать книгу: {{ book.title }}</h4>
+                        <div>
+                            <a href="{% url 'book_detail' book.id %}" class="btn btn-sm btn-outline-secondary me-2">
+                                <i class="bi bi-eye"></i> Просмотр
+                            </a>
+                            <a href="{% url 'book_list' %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Назад
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if book.cover_image or book.cover_url %}
+                    <div class="text-center mb-4">
+                        {% if book.cover_image %}
+                            <img src="{{ book.cover_image.url }}" 
+                                 class="img-fluid rounded" 
+                                 style="max-height: 200px; border: 2px solid var(--honey-accent);">
+                        {% elif book.cover_url %}
+                            <img src="{{ book.cover_url }}" 
+                                 class="img-fluid rounded" 
+                                 style="max-height: 200px; border: 2px solid var(--honey-accent);">
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-4">
+                                    {% if message.tags == 'success' %}
+                                        <i class="bi bi-check-circle-fill me-2"></i>
+                                    {% elif message.tags == 'error' or message.tags == 'danger' %}
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                    {% elif message.tags == 'warning' %}
+                                        <i class="bi bi-exclamation-circle-fill me-2"></i>
+                                    {% else %}
+                                        <i class="bi bi-info-circle-fill me-2"></i>
+                                    {% endif %}
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                        
+                        {% if form.errors %}
+                            <div class="alert alert-danger">
+                                <h6>Пожалуйста, исправьте ошибки:</h6>
+                                <ul class="mb-0">
+                                    {% for field in form %}
+                                        {% for error in field.errors %}
+                                            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                    {% for error in form.non_field_errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="mb-3">
+                                    <label for="{{ form.title.id_for_label }}" class="form-label">Название книги *</label>
+                                    {{ form.title }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.author.id_for_label }}" class="form-label">Автор *</label>
+                                    {{ form.author }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.genre.id_for_label }}" class="form-label">Жанр</label>
+                                    {{ form.genre }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.isbn.id_for_label }}" class="form-label">ISBN</label>
+                                    {{ form.isbn }}
+                                    <small class="form-text text-muted">Текущий: {{ book.isbn|default:"не указан" }}</small>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <div class="mb-3">
+                                    <label for="{{ form.published_year.id_for_label }}" class="form-label">Год издания</label>
+                                    {{ form.published_year }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.page_count.id_for_label }}" class="form-label">Количество страниц</label>
+                                    {{ form.page_count }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.publisher.id_for_label }}" class="form-label">Издательство</label>
+                                    {{ form.publisher }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.language.id_for_label }}" class="form-label">Язык</label>
+                                    {{ form.language }}
+                                </div>
+                            </div>
+                            
+                            <!-- Обложка -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Обложка</h6>
+                                
+                                {% if book.cover_image %}
+                                <div class="mb-3">
+                                    <label class="form-label">Текущая обложка</label>
+                                    <div>
+                                        <img src="{{ book.cover_image.url }}" 
+                                             class="img-fluid rounded mb-2" 
+                                             style="max-height: 150px;">
+                                        <div class="form-check">
+                                            <input type="checkbox" name="remove_cover" id="remove_cover" class="form-check-input">
+                                            <label for="remove_cover" class="form-check-label">Удалить текущую обложку</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.cover_image.id_for_label }}" class="form-label">Новое изображение</label>
+                                    {{ form.cover_image }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.cover_url.id_for_label }}" class="form-label">Или URL обложки</label>
+                                    {{ form.cover_url }}
+                                </div>
+                            </div>
+                            
+                            <!-- Описание -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Описание</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.description.id_for_label }}" class="form-label">Описание книги</label>
+                                    {{ form.description }}
+                                </div>
+                            </div>
+                            
+                            <!-- Теги и рейтинг -->
+                            <div class="col-md-12 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Классификация</h6>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="{{ form.tags.id_for_label }}" class="form-label">Теги</label>
+                                        {{ form.tags }}
+                                        <small class="form-text text-muted">Текущие: {{ book.tags|default:"нет" }}</small>
+                                    </div>
+                                    
+                                    <div class="col-md-3 mb-3">
+                                        <label for="{{ form.rating.id_for_label }}" class="form-label">Рейтинг (0-10)</label>
+                                        {{ form.rating }}
+                                    </div>
+                                    
+                                    <div class="col-md-3 mb-3">
+                                        <div class="form-check mt-4">
+                                            {{ form.is_featured }}
+                                            <label for="{{ form.is_featured.id_for_label }}" class="form-check-label">
+                                                Рекомендованная книга
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'delete_book' book.id %}" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Удалить книгу
+                            </a>
+                            <div>
+                                <a href="{% url 'book_detail' book.id %}" class="btn btn-secondary me-2">Отмена</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> Сохранить изменения
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Статистика книги -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-graph-up"></i> Статистика книги</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <h5>{{ book.reviews.count|default:0 }}</h5>
+                            <small class="text-muted">Отзывов</small>
+                        </div>
+                        <div class="col-md-3">
+                            <h5>{{ book.reading_lists.count|default:0 }}</h5>
+                            <small class="text-muted">В списках чтения</small>
+                        </div>
+                        <div class="col-md-3">
+                            <h5>{{ book.average_rating|default:"-" }}/10</h5>
+                            <small class="text-muted">Средний рейтинг</small>
+                        </div>
+                        <div class="col-md-3">
+                            <h5>{{ book.created_at|date:"d.m.Y" }}</h5>
+                            <small class="text-muted">Добавлена</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 1px solid var(--honey-accent);
+        background-color: var(--wax-color);
+    }
+    
+    .card-header {
+        background-color: var(--honey-light);
+        border-bottom: 1px solid var(--honey-accent);
+    }
+    
+    .form-control, .form-select, .form-check-input {
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+        color: #5D4037;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        background-color: var(--wax-color);
+        border-color: var(--honey-primary);
+        box-shadow: 0 0 0 0.25rem rgba(255, 179, 71, 0.25);
+    }
+    
+    textarea.form-control {
+        min-height: 120px;
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: 1px solid var(--honey-accent);
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Подтверждение удаления обложки
+    const removeCoverCheckbox = document.getElementById('remove_cover');
+    if (removeCoverCheckbox) {
+        removeCoverCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                if (!confirm('Вы уверены, что хотите удалить обложку книги?')) {
+                    this.checked = false;
+                }
+            }
+        });
+    }
+    
+    // Валидация полей
+    const validateYear = function() {
+        const year = parseInt(this.value);
+        const currentYear = new Date().getFullYear();
+        
+        if (this.value && (year < 1000 || year > currentYear + 1)) {
+            alert('Пожалуйста, введите корректный год издания (1000-' + (currentYear + 1) + ')');
+            this.value = '';
+            this.focus();
+        }
+    };
+    
+    const validateRating = function() {
+        const rating = parseFloat(this.value);
+        
+        if (this.value && (rating < 0 || rating > 10)) {
+            alert('Рейтинг должен быть от 0 до 10');
+            this.value = '';
+            this.focus();
+        }
+    };
+    
+    const yearField = document.getElementById('id_published_year');
+    if (yearField) yearField.addEventListener('change', validateYear);
+    
+    const ratingField = document.getElementById('id_rating');
+    if (ratingField) ratingField.addEventListener('change', validateRating);
+});
+</script>
+{% endblock %}

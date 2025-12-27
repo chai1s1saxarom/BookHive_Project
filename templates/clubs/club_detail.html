@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% load clubs_extras %}
+
+{% block title %}{{ club.name }} - Книголюбы{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Основной контент -->
+    <div class="col-lg-8">
+        <!-- Заголовок клуба -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h1 class="card-title mb-2">{{ club.name }}</h1>
+                        <p class="text-muted mb-3">
+                            <i class="bi bi-person-circle"></i> Создатель: {{ club.created_by.get_full_name|default:club.created_by.username }}
+                            • <i class="bi bi-people"></i> Участников: {{ total_members }}
+                            • <i class="bi bi-calendar"></i> Создан: {{ club.created_at|date:"d.m.Y" }}
+                            {% if not club.is_public %}
+                                • <i class="bi bi-lock"></i> Приватный
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div>
+                        {% if user.is_authenticated %}
+                            {% if is_member %}
+                                {% if club.created_by == user %}
+                                    <span class="badge bg-primary">Вы создатель</span>
+                                {% else %}
+                                    <span class="badge bg-success">Вы участник</span>
+                                {% endif %}
+                            {% elif club.is_public %}
+                                <form method="POST" action="{% url 'join_club' club.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-person-plus"></i> Присоединиться
+                                    </button>
+                                </form>
+                            {% else %}
+                                <button class="btn btn-outline-primary" disabled>
+                                    <i class="bi bi-lock"></i> Приватный клуб
+                                </button>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <p class="card-text">{{ club.description|linebreaks }}</p>
+                
+                {% if is_member and club.created_by == user %}
+                <div class="mt-3">
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editClubModal">
+                        <i class="bi bi-gear"></i> Управление клубом
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Создание нового обсуждения -->
+        {% if is_member %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Создать обсуждение</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="create_discussion" value="1">
+                    <div class="mb-3">
+                        {{ discussion_form.title }}
+                        {% if discussion_form.title.errors %}
+                            <div class="text-danger small">{{ discussion_form.title.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg"></i> Создать обсуждение
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Список обсуждений -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Обсуждения</h5>
+                <span class="badge bg-secondary">{{ discussions.count }}</span>
+            </div>
+            <div class="list-group list-group-flush">
+                {% if discussions %}
+                    {% for discussion in discussions %}
+                    <a href="{% url 'discussion_detail' club.id discussion.id %}" 
+                       class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                {% if discussion.is_pinned %}
+                                    <i class="bi bi-pin-angle-fill text-warning"></i>
+                                {% endif %}
+                                <strong>{{ discussion.title }}</strong>
+                                <div class="text-muted small mt-1">
+                                    <i class="bi bi-person"></i> {{ discussion.created_by.username }}
+                                    • <i class="bi bi-clock"></i> {{ discussion.created_at|date:"d.m.Y H:i" }}
+                                    • <i class="bi bi-chat-text"></i> {{ discussion.message_count }} сообщений
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-light text-dark">
+                                    <i class="bi bi-chat-text"></i> {{ discussion.message_count }}
+                                </span>
+                                <div class="text-muted small mt-1">
+                                    {% if user.is_authenticated and discussion.unread_count > 0 %}
+                                        <span class="badge bg-danger">
+                                            {{ discussion.unread_count }} новых
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% if discussion.last_message %}
+                        <div class="text-muted small mt-2">
+                            Последнее сообщение от {{ discussion.last_message.author.username }}: 
+                            {{ discussion.last_message.content|truncatechars:100 }}
+                        </div>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                {% else %}
+                    <div class="list-group-item text-center py-4">
+                        <i class="bi bi-chat-square-text display-6 text-muted"></i>
+                        <p class="mt-3 mb-0">Обсуждений пока нет</p>
+                        {% if is_member %}
+                            <p class="text-muted small">Создайте первое обсуждение!</p>
+                        {% else %}
+                            <p class="text-muted small">Присоединитесь к клубу, чтобы создавать обсуждения</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Боковая панель -->
+    <div class="col-lg-4">
+        <!-- Участники клуба -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Участники ({{ total_members }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for member in members|slice:":10" %}
+                    <div class="list-group-item d-flex align-items-center">
+                        {% if member.profile.profile_picture %}
+                            <img src="{{ member.profile.profile_picture.url }}" 
+                                 class="rounded-circle me-3" 
+                                 width="40" height="40"
+                                 alt="{{ member.username }}">
+                        {% else %}
+                            <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center me-3" 
+                                 style="width: 40px; height: 40px;">
+                                <span class="text-white">{{ member.username|first|upper }}</span>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <div class="fw-bold">{{ member.get_full_name|default:member.username }}</div>
+                            <small class="text-muted">
+                                {% if member == club.created_by %}
+                                    <span class="badge bg-primary">Создатель</span>
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if total_members > 10 %}
+                    <div class="list-group-item text-center">
+                        <small class="text-muted">и еще {{ total_members|add:"-10" }} участников</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Пригласить участников (только для создателя) -->
+        {% if club.created_by == user %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Пригласить участников</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="invite_member" value="1">
+                    <div class="mb-3">
+                        {{ invite_form.username }}
+                    </div>
+                    <div class="mb-3">
+                        {{ invite_form.message }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-send"></i> Отправить приглашение
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Статистика клуба -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Статистика</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-chat-text text-primary me-2"></i>
+                        Всего сообщений: <strong>{{ total_messages }}</strong>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-calendar-event text-primary me-2"></i>
+                        Активность: <strong>{{ last_activity|timesince }}</strong> назад
+                    </li>
+                    <li>
+                        <i class="bi bi-clock-history text-primary me-2"></i>
+                        Создан: <strong>{{ club.created_at|date:"d.m.Y" }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно управления клубом -->
+{% if is_member and club.created_by == user %}
+<div class="modal fade" id="editClubModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Управление клубом "{{ club.name }}"</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="list-group">
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="bi bi-pencil me-2"></i> Редактировать информацию
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="bi bi-people me-2"></i> Управление участниками
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="bi bi-gear me-2"></i> Настройки клуба
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action text-danger">
+                        <i class="bi bi-trash me-2"></i> Удалить клуб
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Автофокус на поле ввода при создании обсуждения
+        $('#id_title').focus();
+        
+        // Подтверждение выхода из клуба
+        $('form[action*="leave"]').on('submit', function(e) {
+            if (!confirm('Вы уверены, что хотите покинуть клуб?')) {
+                e.preventDefault();
+            }
+        });
+        
+        // Отображение количества участников при наведении
+        $('.members-count').hover(function() {
+            $(this).attr('title', 'Всего участников: {{ total_members }}');
+        });
+    });
+</script>
+{% endblock %}

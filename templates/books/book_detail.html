@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load book_tags %}
+
+{% block title %}{{ book.title }} - Библиотека{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        {% if book.cover_url %}
+            <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="img-fluid rounded book-cover mb-4">
+        {% else %}
+            <div class="bg-light rounded d-flex align-items-center justify-content-center mb-4" style="height: 300px;">
+                <span class="text-muted">Нет обложки</span>
+            </div>
+        {% endif %}
+        
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Информация о книге</h5>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Жанр:</span>
+                        <span class="badge bg-primary">
+                            {% for key, value in book.GENRE_CHOICES %}
+                                {% if key == book.genre %}
+                                    {{ value }}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Дата публикации:</span>
+                        <span>
+                            {% if book.published_date %}
+                                {{ book.published_date|date:"d.m.Y" }}
+                            {% else %}
+                                Не указана
+                            {% endif %}
+                        </span>
+                    </li>
+                    {% if book.isbn %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>ISBN:</span>
+                        <span>{{ book.isbn }}</span>
+                    </li>
+                    {% endif %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Дата добавления:</span>
+                        <span>{{ book.created_at|date:"d.m.Y" }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'book_list' %}">Книги</a></li>
+                <li class="breadcrumb-item active">{{ book.title|truncatechars:50 }}</li>
+            </ol>
+        </nav>
+        
+        <h1 class="mb-3">{{ book.title }}</h1>
+        
+        <div class="d-flex align-items-center mb-4">
+            {% if book.author.photo_url %}
+                <img src="{{ book.author.photo_url }}" alt="{{ book.author.name }}" class="author-photo me-3">
+            {% endif %}
+            <div>
+                <h4 class="mb-1">{{ book.author.name }}</h4>
+                {% if book.author.bio %}
+                    <p class="text-muted mb-0">{{ book.author.bio|truncatewords:30 }}</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Описание</h5>
+                <p class="card-text">{{ book.description|linebreaks }}</p>
+            </div>
+        </div>
+        
+        <div class="d-flex justify-content-between">
+            <div>
+                {% if user.is_authenticated and user.author_profile == book.author %}
+                    <a href="{% url 'edit_book' book.id %}" class="btn btn-warning me-2">✏️ Редактировать</a>
+                    <a href="{% url 'delete_book' book.id %}" class="btn btn-danger">🗑️ Удалить</a>
+                {% endif %}
+            </div>
+            <div>
+                <a href="{% url 'book_list' %}" class="btn btn-secondary">← Назад к списку</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if user.is_authenticated and user.author_profile == book.author %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Управление публикацией</h5>
+            </div>
+            <div class="card-body">
+                <p>Статус: 
+                    {% if book.is_published %}
+                        <span class="badge bg-success">Опубликовано</span>
+                    {% else %}
+                        <span class="badge bg-warning">Черновик</span>
+                    {% endif %}
+                </p>
+                <button onclick="togglePublish({{ book.id }})" class="btn btn-outline-primary">
+                    {% if book.is_published %}Снять с публикации{% else %}Опубликовать{% endif %}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePublish(bookId) {
+    fetch(`/books/toggle_publish/${bookId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Ошибка: ' + data.error);
+            }
+        });
+}
+</script>
+{% endif %}
+{% endblock %}

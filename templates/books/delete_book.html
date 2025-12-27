@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Удалить {{ book.title }} - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Удаление книги</h4>
+                </div>
+                <div class="card-body text-center">
+                    {% if book.cover_image or book.cover_url %}
+                    <div class="mb-4">
+                        {% if book.cover_image %}
+                            <img src="{{ book.cover_image.url }}" 
+                                 class="img-fluid rounded" 
+                                 style="max-height: 200px; border: 3px solid #dc3545;">
+                        {% elif book.cover_url %}
+                            <img src="{{ book.cover_url }}" 
+                                 class="img-fluid rounded" 
+                                 style="max-height: 200px; border: 3px solid #dc3545;">
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <h4 class="text-danger mb-3">Вы уверены, что хотите удалить книгу?</h4>
+                    
+                    <div class="alert alert-warning text-start">
+                        <h6><i class="bi bi-exclamation-circle"></i> Книга для удаления:</h6>
+                        <ul class="mb-0">
+                            <li><strong>Название:</strong> {{ book.title }}</li>
+                            <li><strong>Автор:</strong> {{ book.author }}</li>
+                            <li><strong>Добавлена:</strong> {{ book.created_at|date:"d.m.Y H:i" }}</li>
+                            {% if book.reviews.exists %}
+                                <li class="text-danger"><strong>Отзывов:</strong> {{ book.reviews.count }} (будут удалены)</li>
+                            {% endif %}
+                            {% if book.reading_lists.exists %}
+                                <li class="text-danger"><strong>В списках чтения:</strong> {{ book.reading_lists.count }}</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <strong>Внимание!</strong> Это действие нельзя отменить. Все данные книги будут удалены безвозвратно.
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-danger btn-lg me-3">
+                                <i class="bi bi-trash"></i> Да, удалить книгу
+                            </button>
+                            <a href="{% url 'edit_book' book.id %}" class="btn btn-secondary btn-lg">
+                                <i class="bi bi-x-circle"></i> Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer text-center">
+                    <small class="text-muted">Если вы не уверены, лучше нажмите "Отмена" и вернитесь к редактированию.</small>
+                </div>
+            </div>
+            
+            <!-- Альтернативные действия -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-lightbulb"></i> Альтернативные действия</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <a href="{% url 'edit_book' book.id %}" class="btn btn-outline-primary w-100 mb-2">
+                                <i class="bi bi-pencil"></i> Редактировать
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="{% url 'book_detail' book.id %}" class="btn btn-outline-secondary w-100 mb-2">
+                                <i class="bi bi-eye"></i> Просмотреть
+                            </a>
+                        </div>
+                        <div class="col-md-12">
+                            <a href="{% url 'book_list' %}" class="btn btn-outline-info w-100">
+                                <i class="bi bi-arrow-left"></i> Вернуться к списку
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 2px solid #dc3545 !important;
+        background-color: var(--wax-color);
+    }
+    
+    .alert {
+        border-radius: 10px;
+    }
+    
+    .alert-warning {
+        background-color: #fff3cd;
+        border-color: #ffeaa7;
+        color: #856404;
+    }
+    
+    .alert-danger {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+        color: #721c24;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Дополнительное подтверждение при отправке формы
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const confirmation = confirm('Вы уверены, что хотите БЕЗВОЗВРАТНО удалить книгу "{{ book.title }}"?');
+            if (!confirmation) {
+                e.preventDefault();
+                return false;
+            }
+            
+            // Дополнительная проверка
+            const doubleCheck = confirm('Это действие нельзя отменить. Нажмите ОК для подтверждения удаления.');
+            if (!doubleCheck) {
+                e.preventDefault();
+                return false;
+            }
+            
+            return true;
+        });
+    }
+    
+    // Подсвечиваем опасную кнопку
+    const deleteButton = document.querySelector('.btn-danger');
+    if (deleteButton) {
+        deleteButton.addEventListener('mouseover', function() {
+            this.style.transform = 'scale(1.05)';
+        });
+        
+        deleteButton.addEventListener('mouseout', function() {
+            this.style.transform = 'scale(1)';
+        });
+    }
+});
+</script>
+{% endblock %}

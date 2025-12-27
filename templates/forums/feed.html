@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Лента форума</h2>
+                {% if user.is_authenticated %}
+                <a href="{% url 'forums:create_post' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Новый пост
+                </a>
+                {% endif %}
+            </div>
+            
+            {% if not user.is_authenticated %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 
+                Для просмотра всех постов и комментирования 
+                <a href="{% url 'login' %}">войдите</a> или 
+                <a href="{% url 'register' %}">зарегистрируйтесь</a>.
+            </div>
+            {% endif %}
+            
+            {% for post in posts %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">
+                                <a href="{% url 'forums:post_detail' post.pk %}" class="text-decoration-none text-dark">
+                                    {{ post.title }}
+                                </a>
+                            </h5>
+                            <small class="text-muted">
+                                <i class="bi bi-person"></i> 
+                                <a href="{% url 'forums:user_posts' username=post.author.username %}" class="text-decoration-none">
+                                    {{ post.author.username }}
+                                </a>
+                                • <i class="bi bi-clock"></i> {{ post.created_at|timesince }} назад
+                                • <i class="bi bi-eye"></i> {{ post.get_visibility_display }}
+                            </small>
+                        </div>
+                        {% if user == post.author %}
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" 
+                                    data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'forums:edit_post' post.pk %}">
+                                        <i class="bi bi-pencil"></i> Редактировать
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item text-danger" href="{% url 'forums:delete_post' post.pk %}">
+                                        <i class="bi bi-trash"></i> Удалить
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">{{ post.content|truncatewords:100 }}</p>
+                    {% if post.content|wordcount > 100 %}
+                    <a href="{% url 'forums:post_detail' post.pk %}" class="btn btn-sm btn-outline-primary">
+                        Читать далее
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <a href="{% url 'forums:post_detail' post.pk %}#comments" 
+                               class="btn btn-sm btn-outline-secondary me-2">
+                                <i class="bi bi-chat"></i> {{ post.comments_count }}
+                            </a>
+                            {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'forums:toggle_like' post.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger like-btn">
+                                    <i class="bi bi-heart"></i> {{ post.likes_count }}
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-heart"></i> {{ post.likes_count }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <a href="{% url 'forums:post_detail' post.pk %}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-arrow-right-circle"></i> Открыть
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i> 
+                Пока нет ни одного поста. 
+                {% if user.is_authenticated %}
+                <a href="{% url 'forums:create_post' %}">Создайте первый пост!</a>
+                {% else %}
+                Войдите, чтобы создать пост.
+                {% endif %}
+            </div>
+            {% endfor %}
+            
+            {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1">&laquo; Первая</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперед</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Последняя &raquo;</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-funnel"></i> Фильтры</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        <a href="{% url 'forums:feed' %}" class="list-group-item list-group-item-action honey-badge 
+                                {% if not request.GET.filter %}active{% endif %}">
+                            Все посты
+                        </a>
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'forums:my_posts' %}" class="list-group-item list-group-item-action honey-badge">
+                            <i class="bi bi-person"></i> Мои посты
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'forums:feed' %}?filter=public" class="list-group-item list-group-item-action honey-badge">
+                            <i class="bi bi-globe"></i> Публичные посты
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            {% if user.is_authenticated %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Статистика</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="bi bi-pen text-primary me-2"></i>
+                            Ваших постов: {{ user.forum_posts.count }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-chat text-success me-2"></i>
+                            Ваших комментариев: {{ user.comment_set.count }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-heart text-danger me-2"></i>
+                            Ваших лайков: {{ user.like_set.count }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 1px solid var(--honey-accent);
+        border-radius: 10px;
+        background-color: var(--wax-color);
+    }
+    
+    .card-header {
+        background-color: var(--honey-light);
+        border-bottom: 1px solid var(--honey-accent);
+        color: #5D4037;
+        border-radius: 10px 10px 0 0;
+    }
+    
+    .card-footer {
+        background-color: var(--honey-light);
+        border-top: 1px solid var(--honey-accent);
+        border-radius: 0 0 10px 10px;
+    }
+    
+    .list-group-item {
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+        color: #5D4037;
+    }
+    
+    .list-group-item:hover, .list-group-item.active {
+        background-color: var(--honey-light);
+        color: #5D4037;
+        border-color: var(--honey-primary);
+    }
+    
+    .pagination .page-link {
+        color: #5D4037;
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+    }
+    
+    .pagination .page-link:hover {
+        background-color: var(--honey-light);
+        border-color: var(--honey-primary);
+    }
+    
+    .pagination .active .page-link {
+        background-color: var(--honey-primary);
+        border-color: var(--honey-secondary);
+        color: #5D4037;
+    }
+    
+    .like-btn.active {
+        background-color: var(--honey-primary);
+        border-color: var(--honey-secondary);
+        color: #5D4037;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,371 @@
+<!-- users/templates/users/profile.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой профиль - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Левая колонка: информация о профиле -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h4 class="mb-0">Мой профиль</h4>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        {% if user.profile.profile_picture %}
+                            <img src="{{ user.profile.profile_picture.url }}" 
+                                 class="rounded-circle img-fluid" 
+                                 style="width: 150px; height: 150px; object-fit: cover; border: 3px solid var(--honey-accent);">
+                        {% else %}
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" 
+                                 style="width: 150px; height: 150px; background-color: var(--honey-accent); color: #5D4037; font-size: 3rem;">
+                                {{ user.username|first|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <h5 class="mb-1">{{ user.get_full_name|default:user.username }}</h5>
+                    <p class="text-muted mb-2">@{{ user.username }}</p>
+                    
+                    {% if user.profile.bio %}
+                    <p class="mb-3">{{ user.profile.bio }}</p>
+                    {% endif %}
+                    
+                    <div class="d-flex justify-content-center mb-3">
+                        <div class="text-center mx-3">
+                            <h5 class="mb-0">{{ user.forum_posts.count }}</h5>
+                            <small class="text-muted">Посты</small>
+                        </div>
+                        <div class="text-center mx-3">
+                            <h5 class="mb-0">{{ user.comment_set.count }}</h5>
+                            <small class="text-muted">Комментарии</small>
+                        </div>
+                        <div class="text-center mx-3">
+                            <h5 class="mb-0">{{ user.like_set.count }}</h5>
+                            <small class="text-muted">Лайки</small>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <ul class="list-unstyled mb-0">
+                        {% if user.profile.location %}
+                        <li class="mb-2">
+                            <i class="bi bi-geo-alt me-2"></i> {{ user.profile.location }}
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.email %}
+                        <li class="mb-2">
+                            <i class="bi bi-envelope me-2"></i> {{ user.email }}
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.profile.phone_number %}
+                        <li class="mb-2">
+                            <i class="bi bi-telephone me-2"></i> {{ user.profile.phone_number }}
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.profile.website %}
+                        <li class="mb-2">
+                            <i class="bi bi-globe me-2"></i> 
+                            <a href="{{ user.profile.website }}" target="_blank" class="text-decoration-none">
+                                {{ user.profile.website|truncatechars:20 }}
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.profile.birth_date %}
+                        <li class="mb-2">
+                            <i class="bi bi-calendar me-2"></i> 
+                            Возраст: {{ user.profile.birth_date|timesince }}
+                        </li>
+                        {% endif %}
+                        
+                        <li class="mb-2">
+                            <i class="bi bi-calendar-plus me-2"></i> 
+                            На сайте с: {{ user.date_joined|date:"d.m.Y" }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Быстрые ссылки -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-link"></i> Быстрые ссылки</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <a href="{% url 'forums:my_posts' %}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-chat-text me-2"></i> Мои посты
+                        </a>
+                        <a href="{% url 'friends_list' %}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-people me-2"></i> Мои друзья
+                        </a>
+                        <a href="{% url 'my_feedback' %}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-envelope me-2"></i> Моя обратная связь
+                        </a>
+                        <a href="{% url 'book_list' %}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-book me-2"></i> Мои книги
+                        </a>
+                        <a href="{% url 'my_clubs' %}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-people-fill me-2"></i> Мои клубы
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Правая колонка: редактирование профиля -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Редактировать профиль</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-4">
+                                    {% if message.tags == 'success' %}
+                                        <i class="bi bi-check-circle-fill me-2"></i>
+                                    {% elif message.tags == 'error' %}
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                    {% elif message.tags == 'warning' %}
+                                        <i class="bi bi-exclamation-circle-fill me-2"></i>
+                                    {% else %}
+                                        <i class="bi bi-info-circle-fill me-2"></i>
+                                    {% endif %}
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                        
+                        <div class="row">
+                            <!-- Информация пользователя -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Информация пользователя</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="id_username" class="form-label">Имя пользователя</label>
+                                    <input type="text" class="form-control" id="id_username" 
+                                           value="{{ user.username }}" disabled>
+                                    <small class="form-text text-muted">Имя пользователя нельзя изменить</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="id_first_name" class="form-label">Имя</label>
+                                    {{ user_form.first_name }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="id_last_name" class="form-label">Фамилия</label>
+                                    {{ user_form.last_name }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="id_email" class="form-label">Email</label>
+                                    {{ user_form.email }}
+                                </div>
+                            </div>
+                            
+                            <!-- Профиль -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Профиль</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="id_profile_picture" class="form-label">Аватар</label>
+                                    {% if user.profile.profile_picture %}
+                                        <div class="mb-2">
+                                            <img src="{{ user.profile.profile_picture.url }}" 
+                                                 class="rounded" 
+                                                 style="width: 100px; height: 100px; object-fit: cover;">
+                                        </div>
+                                    {% endif %}
+                                    {{ profile_form.profile_picture }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="id_bio" class="form-label">О себе</label>
+                                    {{ profile_form.bio }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="id_location" class="form-label">Местоположение</label>
+                                    {{ profile_form.location }}
+                                </div>
+                            </div>
+                            
+                            <!-- Дополнительная информация -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Дополнительно</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="id_birth_date" class="form-label">Дата рождения</label>
+                                    {{ profile_form.birth_date }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="id_phone_number" class="form-label">Телефон</label>
+                                    {{ profile_form.phone_number }}
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Контакты</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="id_website" class="form-label">Веб-сайт</label>
+                                    {{ profile_form.website }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Ошибки формы -->
+                        {% if user_form.errors or profile_form.errors %}
+                            <div class="alert alert-danger">
+                                <h6 class="alert-heading">Пожалуйста, исправьте ошибки:</h6>
+                                <ul class="mb-0">
+                                    {% for field in user_form %}
+                                        {% for error in field.errors %}
+                                            <li>{{ field.label }}: {{ error }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                    {% for field in profile_form %}
+                                        {% for error in field.errors %}
+                                            <li>{{ field.label }}: {{ error }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'home' %}" class="btn btn-secondary">
+                                <i class="bi bi-house-door"></i> На главную
+                            </a>
+                            <div>
+                                <button type="reset" class="btn btn-outline-secondary me-2">
+                                    <i class="bi bi-arrow-clockwise"></i> Сбросить
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> Сохранить изменения
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Дополнительные настройки -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Настройки аккаунта</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        
+                        <a href="{% url 'my_feedback' %}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-envelope me-2"></i> Мои обращения в поддержку
+                        </a>
+                        <a href="{% url 'logout' %}" class="list-group-item list-group-item-action text-danger">
+                            <i class="bi bi-box-arrow-right me-2"></i> Выйти из аккаунта
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control, .form-select {
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+        color: #5D4037;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        background-color: var(--wax-color);
+        border-color: var(--honey-primary);
+        box-shadow: 0 0 0 0.25rem rgba(255, 179, 71, 0.25);
+    }
+    
+    .form-control:disabled {
+        background-color: var(--honey-light);
+        border-color: var(--honey-accent);
+    }
+    
+    textarea.form-control {
+        min-height: 100px;
+    }
+    
+    .list-group-item {
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+        color: #5D4037;
+    }
+    
+    .list-group-item:hover {
+        background-color: var(--honey-light);
+        color: #5D4037;
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: 1px solid var(--honey-accent);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Добавляем подсказки для полей формы
+        const fields = {
+            'id_username': 'Ваше уникальное имя на сайте. Не может быть изменено.',
+            'id_email': 'На этот email будут приходить уведомления.',
+            'id_bio': 'Расскажите немного о себе, своих интересах в литературе.',
+            'id_location': 'Ваш город или страна.',
+            'id_birth_date': 'В формате ГГГГ-ММ-ДД (например, 1990-01-15).',
+            'id_phone_number': 'Необязательное поле. Используется только для связи.',
+            'id_website': 'Ссылка на ваш блог, сайт или социальные сети.'
+        };
+        
+        for (const fieldId in fields) {
+            const field = document.getElementById(fieldId);
+            if (field) {
+                const helpText = document.createElement('small');
+                helpText.className = 'form-text text-muted';
+                helpText.textContent = fields[fieldId];
+                field.parentNode.appendChild(helpText);
+            }
+        }
+        
+        // Предупреждение о выходе
+        const logoutLink = document.querySelector('a[href*="logout"]');
+        if (logoutLink) {
+            logoutLink.addEventListener('click', function(e) {
+                if (!confirm('Вы уверены, что хотите выйти?')) {
+                    e.preventDefault();
+                }
+            });
+        }
+        
+        // Показ текущей даты рождения в удобном формате
+        const birthDateField = document.getElementById('id_birth_date');
+        if (birthDateField && birthDateField.value) {
+            const date = new Date(birthDateField.value);
+            if (!isNaN(date.getTime())) {
+                birthDateField.value = date.toISOString().split('T')[0];
+            }
+        }
+    });
+</script>
+{% endblock %}

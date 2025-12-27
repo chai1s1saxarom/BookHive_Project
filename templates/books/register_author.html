@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Регистрация автора - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">Регистрация нового автора</h4>
+                        <a href="{% url 'book_list' %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Назад к книгам
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if form.errors %}
+                            <div class="alert alert-danger">
+                                <h6 class="alert-heading">Пожалуйста, исправьте ошибки:</h6>
+                                <ul class="mb-0">
+                                    {% for field in form %}
+                                        {% for error in field.errors %}
+                                            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                    {% for error in form.non_field_errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <!-- Основная информация -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Основная информация</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.first_name.id_for_label }}" class="form-label">Имя *</label>
+                                    {{ form.first_name }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.last_name.id_for_label }}" class="form-label">Фамилия *</label>
+                                    {{ form.last_name }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.middle_name.id_for_label }}" class="form-label">Отчество</label>
+                                    {{ form.middle_name }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.pseudonym.id_for_label }}" class="form-label">Псевдоним</label>
+                                    {{ form.pseudonym }}
+                                </div>
+                            </div>
+                            
+                            <!-- Дополнительная информация -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Дополнительно</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.birth_date.id_for_label }}" class="form-label">Дата рождения</label>
+                                    {{ form.birth_date }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.death_date.id_for_label }}" class="form-label">Дата смерти</label>
+                                    {{ form.death_date }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.country.id_for_label }}" class="form-label">Страна</label>
+                                    {{ form.country }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.language.id_for_label }}" class="form-label">Язык произведений</label>
+                                    {{ form.language }}
+                                </div>
+                            </div>
+                            
+                            <!-- Фото и биография -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Фотография</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.photo.id_for_label }}" class="form-label">Фотография автора</label>
+                                    {{ form.photo }}
+                                    <small class="form-text text-muted">Рекомендуемый размер: 300x300px</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.photo_url.id_for_label }}" class="form-label">Или URL фотографии</label>
+                                    {{ form.photo_url }}
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Биография</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.biography.id_for_label }}" class="form-label">Биография автора</label>
+                                    {{ form.biography }}
+                                </div>
+                            </div>
+                            
+                            <!-- Контактная информация и жанры -->
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Контактная информация</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.website.id_for_label }}" class="form-label">Веб-сайт</label>
+                                    {{ form.website }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.email.id_for_label }}" class="form-label">Email</label>
+                                    {{ form.email }}
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <h6 class="border-bottom pb-2 mb-3">Творчество</h6>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.genres.id_for_label }}" class="form-label">Жанры</label>
+                                    {{ form.genres }}
+                                    <small class="form-text text-muted">Основные жанры, в которых пишет автор</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="{{ form.awards.id_for_label }}" class="form-label">Награды и премии</label>
+                                    {{ form.awards }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <button type="reset" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-clockwise"></i> Сбросить
+                            </button>
+                            <div>
+                                <a href="{% url 'book_list' %}" class="btn btn-secondary me-2">Отмена</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> Зарегистрировать автора
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Подсказки -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> Информация о регистрации автора</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0 small">
+                        <li>Поля, помеченные звездочкой (*), обязательны для заполнения</li>
+                        <li>Псевдоним используется, если автор пишет под другим именем</li>
+                        <li>Укажите основные жанры, в которых работает автор (например: "фантастика, детектив, драма")</li>
+                        <li>Биография должна содержать основные факты из жизни и творчества автора</li>
+                        <li>Вы можете добавить фотографию с компьютера или указать ссылку на изображение в интернете</li>
+                        <li>После регистрации автор появится в списке доступных авторов при добавлении книг</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Известные авторы -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-star"></i> Популярные авторы на BookHive</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2" 
+                                 style="width: 80px; height: 80px; background-color: var(--honey-accent); color: #5D4037; font-size: 1.5rem;">
+                                АП
+                            </div>
+                            <h6>Александр Пушкин</h6>
+                            <small class="text-muted">Поэзия, Драма</small>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2" 
+                                 style="width: 80px; height: 80px; background-color: var(--honey-accent); color: #5D4037; font-size: 1.5rem;">
+                                ЛТ
+                            </div>
+                            <h6>Лев Толстой</h6>
+                            <small class="text-muted">Роман, Философия</small>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2" 
+                                 style="width: 80px; height: 80px; background-color: var(--honey-accent); color: #5D4037; font-size: 1.5rem;">
+                                ФД
+                            </div>
+                            <h6>Фёдор Достоевский</h6>
+                            <small class="text-muted">Психология, Философия</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 1px solid var(--honey-accent);
+        background-color: var(--wax-color);
+    }
+    
+    .card-header {
+        background-color: var(--honey-light);
+        border-bottom: 1px solid var(--honey-accent);
+        color: #5D4037;
+    }
+    
+    .form-control, .form-select, .form-check-input {
+        background-color: var(--wax-color);
+        border: 1px solid var(--honey-accent);
+        color: #5D4037;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        background-color: var(--wax-color);
+        border-color: var(--honey-primary);
+        box-shadow: 0 0 0 0.25rem rgba(255, 179, 71, 0.25);
+    }
+    
+    textarea.form-control {
+        min-height: 120px;
+    }
+    
+    .border-bottom {
+        border-color: var(--honey-accent) !important;
+    }
+    
+    .alert-danger {
+        background-color: #f8d7da;
+        color: #721c24;
+        border-color: #f5c6cb;
+    }
+    
+    .rounded-circle {
+        border: 2px solid var(--honey-primary);
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Подсказки для полей
+    const fieldHints = {
+        'id_first_name': 'Имя автора (например: Александр)',
+        'id_last_name': 'Фамилия автора (например: Пушкин)',
+        'id_pseudonym': 'Творческий псевдоним, если отличается от настоящего имени',
+        'id_birth_date': 'Дата рождения в формате ГГГГ-ММ-ДД',
+        'id_death_date': 'Оставьте пустым, если автор жив',
+        'id_country': 'Страна рождения или гражданства',
+        'id_biography': 'Краткая биография, основные произведения, интересные факты',
+        'id_genres': 'Основные литературные жанры, разделенные запятыми',
+        'id_awards': 'Литературные премии и награды'
+    };
+    
+    // Добавляем подсказки к полям
+    for (const fieldId in fieldHints) {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            const hint = document.createElement('small');
+            hint.className = 'form-text text-muted';
+            hint.textContent = fieldHints[fieldId];
+            field.parentNode.appendChild(hint);
+        }
+    }
+    
+    // Валидация дат
+    const birthDateField = document.getElementById('id_birth_date');
+    const deathDateField = document.getElementById('id_death_date');
+    
+    if (birthDateField) {
+        birthDateField.addEventListener('change', function() {
+            const birthDate = new Date(this.value);
+            const currentYear = new Date().getFullYear();
+            
+            if (this.value && (birthDate.getFullYear() < 1000 || birthDate.getFullYear() > currentYear)) {
+                alert('Пожалуйста, введите корректную дату рождения');
+                this.value = '';
+                this.focus();
+            }
+            
+            // Если указана дата смерти, проверяем чтобы она была позже даты рождения
+            if (deathDateField && deathDateField.value) {
+                const deathDate = new Date(deathDateField.value);
+                if (deathDate <= birthDate) {
+                    alert('Дата смерти должна быть позже даты рождения');
+                    deathDateField.value = '';
+                    deathDateField.focus();
+                }
+            }
+        });
+    }
+    
+    if (deathDateField) {
+        deathDateField.addEventListener('change', function() {
+            if (this.value && birthDateField && birthDateField.value) {
+                const birthDate = new Date(birthDateField.value);
+                const deathDate = new Date(this.value);
+                const currentYear = new Date().getFullYear();
+                
+                if (deathDate.getFullYear() < 1000 || deathDate.getFullYear() > currentYear) {
+                    alert('Пожалуйста, введите корректную дату смерти');
+                    this.value = '';
+                    this.focus();
+                } else if (deathDate <= birthDate) {
+                    alert('Дата смерти должна быть позже даты рождения');
+                    this.value = '';
+                    this.focus();
+                }
+            }
+        });
+    }
+    
+    // Превью фотографии (если URL)
+    const photoUrlField = document.getElementById('id_photo_url');
+    if (photoUrlField) {
+        photoUrlField.addEventListener('blur', function() {
+            if (this.value) {
+                const previewDiv = document.getElementById('photo-preview');
+                if (!previewDiv) {
+                    const div = document.createElement('div');
+                    div.id = 'photo-preview';
+                    div.className = 'mt-2';
+                    div.innerHTML = '<strong>Предпросмотр:</strong><br><img src="' + this.value + '" class="img-fluid rounded-circle mt-2" style="width: 100px; height: 100px; object-fit: cover;">';
+                    this.parentNode.appendChild(div);
+                } else {
+                    previewDiv.innerHTML = '<strong>Предпросмотр:</strong><br><img src="' + this.value + '" class="img-fluid rounded-circle mt-2" style="width: 100px; height: 100px; object-fit: cover;">';
+                }
+            }
+        });
+    }
+    
+    // Счетчик символов для биографии
+    const biographyField = document.getElementById('id_biography');
+    if (biographyField) {
+        const counter = document.createElement('small');
+        counter.className = 'form-text text-muted float-end';
+        counter.textContent = '0/2000 символов';
+        biographyField.parentNode.appendChild(counter);
+        
+        biographyField.addEventListener('input', function() {
+            const count = this.value.length;
+            counter.textContent = `${count}/2000 символов`;
+            
+            if (count > 2000) {
+                counter.classList.add('text-danger');
+                this.value = this.value.substring(0, 2000);
+                counter.textContent = '2000/2000 символов (превышен лимит)';
+            } else {
+                counter.classList.remove('text-danger');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

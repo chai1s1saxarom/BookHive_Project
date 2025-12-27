@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.username }} - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Левая колонка: информация о профиле -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        {% if profile.profile_picture %}
+                            <img src="{{ profile.profile_picture.url }}" 
+                                 class="rounded-circle img-fluid" 
+                                 style="width: 150px; height: 150px; object-fit: cover; border: 3px solid var(--honey-accent);">
+                        {% else %}
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" 
+                                 style="width: 150px; height: 150px; background-color: var(--honey-accent); color: #5D4037; font-size: 3rem;">
+                                {{ profile_user.username|first|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <h4 class="mb-1">{{ profile_user.get_full_name|default:profile_user.username }}</h4>
+                    <p class="text-muted mb-2">@{{ profile_user.username }}</p>
+                    
+                    <!-- Кнопки дружбы -->
+                    {% if user.is_authenticated and user != profile_user %}
+                        {% with friendship=Friendship.get_friendship user profile_user %}
+                            {% if not friendship or friendship.status == 'rejected' or friendship.status == 'blocked' %}
+                                <a href="{% url 'users:send_friend_request' %}?username={{ profile_user.username }}" 
+                                   class="btn btn-primary mb-3">
+                                    <i class="bi bi-person-plus"></i> Добавить в друзья
+                                </a>
+                            {% elif friendship.status == 'pending' %}
+                                {% if friendship.sender == user %}
+                                    <button class="btn btn-warning mb-3" disabled>
+                                        <i class="bi bi-clock"></i> Запрос отправлен
+                                    </button>
+                                    <a href="{% url 'users:cancel_friend_request' friendship.pk %}" 
+                                       class="btn btn-outline-secondary w-100">
+                                        Отменить запрос
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'users:respond_friend_request' friendship.pk 'accept' %}" 
+                                       class="btn btn-success mb-2 w-100">
+                                        <i class="bi bi-check-lg"></i> Принять запрос
+                                    </a>
+                                    <a href="{% url 'users:respond_friend_request' friendship.pk 'reject' %}" 
+                                       class="btn btn-outline-danger w-100">
+                                        <i class="bi bi-x-lg"></i> Отклонить
+                                    </a>
+                                {% endif %}
+                            {% elif friendship.status == 'accepted' %}
+                                <button class="btn btn-success mb-3" disabled>
+                                    <i class="bi bi-person-check"></i> Друг
+                                </button>
+                                <a href="{% url 'users:remove_friend' profile_user.id %}" 
+                                   class="btn btn-outline-danger w-100"
+                                   onclick="return confirm('Удалить {{ profile_user.username }} из друзей?')">
+                                    <i class="bi bi-person-dash"></i> Удалить из друзей
+                                </a>
+                            {% endif %}
+                        {% endwith %}
+                    {% endif %}
+                    
+                    <hr>
+                    
+                    <!-- Информация профиля -->
+                    <ul class="list-unstyled text-start">
+                        {% if profile.bio %}
+                        <li class="mb-3">
+                            <strong>О себе:</strong><br>
+                            {{ profile.bio }}
+                        </li>
+                        {% endif %}
+                        
+                        {% if profile.location %}
+                        <li class="mb-2">
+                            <i class="bi bi-geo-alt me-2"></i> {{ profile.location }}
+                        </li>
+                        {% endif %}
+                        
+                        {% if profile_user.email and user.is_authenticated and friendship_status == 'accepted' %}
+                        <li class="mb-2">
+                            <i class="bi bi-envelope me-2"></i> {{ profile_user.email }}
+                        </li>
+                        {% endif %}
+                        
+                        {% if profile.website %}
+                        <li class="mb-2">
+                            <i class="bi bi-globe me-2"></i> 
+                            <a href="{{ profile.website }}" target="_blank" class="text-decoration-none">
+                                Веб-сайт
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if profile.birth_date %}
+                        <li class="mb-2">
+                            <i class="bi bi-calendar me-2"></i> 
+                            Возраст: {{ profile.birth_date|timesince }}
+                        </li>
+                        {% endif %}
+                        
+                        <li class="mb-2">
+                            <i class="bi bi-calendar-plus me-2"></i> 
+                            На сайте с: {{ profile_user.date_joined|date:"d.m.Y" }}
+                        </li>
+                        
+                        <li class="mb-2">
+                            <i class="bi bi-clock-history me-2"></i> 
+                            Последний вход: {{ profile_user.last_login|date:"d.m.Y H:i"|default:"давно" }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Правая колонка: активность пользователя -->
+        <div class="col-md-8">
+            <!-- Статистика -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="mb-0">{{ profile_user.forum_posts.count }}</h4>
+                            <small class="text-muted">Постов</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="mb-0">{{ profile_user.comment_set.count }}</h4>
+                            <small class="text-muted">Комментариев</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="mb-0">{{ profile_user.like_set.count }}</h4>
+                            <small class="text-muted">Лайков</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Последние посты -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Последние посты</h5>
+                </div>
+                <div class="card-body">
+                    {% with posts=profile_user.forum_posts.all|slice:":5" %}
+                        {% if posts %}
+                            {% for post in posts %}
+                                <div class="border rounded p-3 mb-2">
+                                    <h6>
+                                        <a href="{% url 'forums:post_detail' post.pk %}" class="text-decoration-none">
+                                            {{ post.title }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">
+                                        {{ post.created_at|date:"d.m.Y H:i" }} • 
+                                        {{ post.get_visibility_display }} • 
+                                        <i class="bi bi-chat"></i> {{ post.comments_count }} • 
+                                        <i class="bi bi-heart"></i> {{ post.likes_count }}
+                                    </small>
+                                </div>
+                            {% endfor %}
+                            
+                            <div class="text-center mt-3">
+                                <a href="{% url 'forums:user_posts' username=profile_user.username %}" 
+                                   class="btn btn-sm btn-outline-primary">
+                                    Все посты пользователя
+                                </a>
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center">Пользователь еще не создавал постов</p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+            
+            <!-- Общие друзья -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Общие друзья</h5>
+                </div>
+                <div class="card-body">
+                    {% with mutual_friends=profile.get_mutual_friends request.user %}
+                        {% if mutual_friends and user.is_authenticated and user != profile_user %}
+                            <div class="row">
+                                {% for friend in mutual_friends|slice:":6" %}
+                                <div class="col-md-2 col-4 mb-3 text-center">
+                                    {% if friend.profile.profile_picture %}
+                                        <img src="{{ friend.profile.profile_picture.url }}" 
+                                             class="rounded-circle img-fluid mb-2" 
+                                             style="width: 60px; height: 60px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2" 
+                                             style="width: 60px; height: 60px; background-color: var(--honey-accent); color: #5D4037; font-size: 1.5rem;">
+                                            {{ friend.username|first|upper }}
+                                        </div>
+                                    {% endif %}
+                                    <small>{{ friend.username|truncatechars:10 }}</small>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center">
+                                {% if not user.is_authenticated %}
+                                    <a href="{% url 'users:login' %}">Войдите</a>, чтобы увидеть общих друзей
+                                {% elif user == profile_user %}
+                                    Это ваш профиль
+                                {% else %}
+                                    У вас нет общих друзей с этим пользователем
+                                {% endif %}
+                            </p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 1px solid var(--honey-accent);
+        background-color: var(--wax-color);
+    }
+    
+    .card-header {
+        background-color: var(--honey-light);
+        border-bottom: 1px solid var(--honey-accent);
+    }
+    
+    .border {
+        border-color: var(--honey-accent) !important;
+    }
+</style>
+{% endblock %}

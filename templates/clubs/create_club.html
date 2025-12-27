@@ -1,0 +1,420 @@
+{% extends 'base.html' %}
+
+{% block title %}Создать клуб - Книголюбы{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-plus-circle me-2"></i>Создать новый клуб
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data" id="create-club-form">
+                    {% csrf_token %}
+                    
+                    <!-- Название клуба -->
+                    <div class="mb-4">
+                        <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-card-heading me-1"></i>Название клуба *
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.name.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Придумайте уникальное и понятное название для вашего клуба</div>
+                    </div>
+
+                    <!-- Описание клуба -->
+                    <div class="mb-4">
+                        <label for="{{ form.description.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-text-paragraph me-1"></i>Описание клуба *
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.description.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Расскажите о целях клуба, темах для обсуждения, правилах и т.д.
+                            <span id="char-counter" class="text-muted float-end">0/2000</span>
+                        </div>
+                    </div>
+
+                    <!-- Тип клуба -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-globe me-1"></i>Настройки приватности
+                        </label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="is_public" id="public" value="true" checked>
+                            <label class="form-check-label" for="public">
+                                <i class="bi bi-unlock me-1"></i> Публичный клуб
+                            </label>
+                            <div class="form-text ps-4">
+                                Клуб будет виден всем пользователям. Любой может присоединиться.
+                            </div>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="is_public" id="private" value="false">
+                            <label class="form-check-label" for="private">
+                                <i class="bi bi-lock me-1"></i> Приватный клуб
+                            </label>
+                            <div class="form-text ps-4">
+                                Клуб будет виден только участникам. Новые участники только по приглашению.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Категория (если есть) -->
+                    {% if form.category %}
+                    <div class="mb-4">
+                        <label for="{{ form.category.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-tag me-1"></i>Категория
+                        </label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.category.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Обложка клуба (если есть) -->
+                    {% if form.image %}
+                    <div class="mb-4">
+                        <label for="{{ form.image.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-image me-1"></i>Обложка клуба
+                        </label>
+                        <div class="input-group">
+                            {{ form.image }}
+                        </div>
+                        {% if form.image.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.image.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Рекомендуемый размер: 1200×400 пикселей</div>
+                        
+                        <!-- Превью изображения -->
+                        <div class="mt-3 text-center">
+                            <img id="image-preview" src="#" alt="Превью обложки" 
+                                 class="img-fluid rounded d-none" style="max-height: 200px;">
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Теги (если есть) -->
+                    {% if form.tags %}
+                    <div class="mb-4">
+                        <label for="{{ form.tags.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-hash me-1"></i>Теги
+                        </label>
+                        {{ form.tags }}
+                        {% if form.tags.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.tags.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Добавьте ключевые слова через запятую, чтобы другие пользователи могли найти ваш клуб
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Правила клуба (если есть) -->
+                    {% if form.rules %}
+                    <div class="mb-4">
+                        <label for="{{ form.rules.id_for_label }}" class="form-label fw-bold">
+                            <i class="bi bi-list-check me-1"></i>Правила клуба
+                        </label>
+                        {{ form.rules }}
+                        {% if form.rules.errors %}
+                            <div class="alert alert-danger mt-2 py-2">
+                                {% for error in form.rules.errors %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Опишите основные правила поведения в клубе</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Важно:</strong> После создания клуба вы станете его администратором и сможете управлять участниками и настройками.
+                    </div>
+
+                    <!-- Кнопки действий -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'club_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="submit-btn">
+                            <i class="bi bi-plus-circle me-1"></i>Создать клуб
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-muted">
+                <small>
+                    <i class="bi bi-lightbulb me-1"></i>
+                    Совет: Создавайте тематические клубы по жанрам, авторам или конкретным книгам
+                </small>
+            </div>
+        </div>
+
+        <!-- Примеры успешных клубов -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-stars me-2"></i>Примеры популярных клубов</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">📚 Классическая литература</h6>
+                                <p class="card-text small">Обсуждение произведений Достоевского, Толстого, Чехова и других классиков</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">🔮 Фэнтези и фантастика</h6>
+                                <p class="card-text small">Мир Толкиена, Сапковского, Роулинг и других мастеров жанра</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">🕵️‍♂️ Детективы и триллеры</h6>
+                                <p class="card-text small">Агата Кристи, Артур Конан Дойл, современные авторы детективов</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">💡 Саморазвитие и нон-фикшн</h6>
+                                <p class="card-text small">Книги по психологии, бизнесу, личностному росту</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Счетчик символов для описания
+        const descriptionTextarea = document.getElementById('{{ form.description.id_for_label }}');
+        const charCounter = document.getElementById('char-counter');
+        
+        if (descriptionTextarea && charCounter) {
+            function updateCharCounter() {
+                const length = descriptionTextarea.value.length;
+                charCounter.textContent = `${length}/2000`;
+                
+                if (length > 2000) {
+                    charCounter.classList.remove('text-muted');
+                    charCounter.classList.add('text-danger');
+                } else if (length > 1900) {
+                    charCounter.classList.remove('text-muted', 'text-danger');
+                    charCounter.classList.add('text-warning');
+                } else {
+                    charCounter.classList.remove('text-warning', 'text-danger');
+                    charCounter.classList.add('text-muted');
+                }
+            }
+            
+            descriptionTextarea.addEventListener('input', updateCharCounter);
+            updateCharCounter(); // Инициализация
+            
+            // Автоувеличение высоты textarea
+            descriptionTextarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+        }
+        
+        // Превью изображения
+        const imageInput = document.querySelector('input[type="file"]');
+        const imagePreview = document.getElementById('image-preview');
+        
+        if (imageInput && imagePreview) {
+            imageInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imagePreview.src = e.target.result;
+                        imagePreview.classList.remove('d-none');
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+        
+        // Валидация формы перед отправкой
+        const form = document.getElementById('create-club-form');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        if (form && submitBtn) {
+            form.addEventListener('submit', function(e) {
+                const name = document.getElementById('{{ form.name.id_for_label }}').value.trim();
+                const description = document.getElementById('{{ form.description.id_for_label }}').value.trim();
+                
+                if (!name || name.length < 3) {
+                    e.preventDefault();
+                    alert('Название клуба должно содержать минимум 3 символа');
+                    return false;
+                }
+                
+                if (!description || description.length < 10) {
+                    e.preventDefault();
+                    alert('Описание клуба должно содержать минимум 10 символов');
+                    return false;
+                }
+                
+                // Блокировка кнопки отправки
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Создание...';
+                
+                return true;
+            });
+        }
+        
+        // Подсказки для названия
+        const nameInput = document.getElementById('{{ form.name.id_for_label }}');
+        if (nameInput) {
+            nameInput.addEventListener('focus', function() {
+                if (this.value.length < 3) {
+                    this.setCustomValidity('Название должно быть не короче 3 символов');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+            
+            nameInput.addEventListener('input', function() {
+                if (this.value.length < 3) {
+                    this.setCustomValidity('Название должно быть не короче 3 символов');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+        }
+        
+        // Подсказки для описания
+        const descriptionInput = document.getElementById('{{ form.description.id_for_label }}');
+        if (descriptionInput) {
+            descriptionInput.addEventListener('focus', function() {
+                if (this.value.length < 10) {
+                    this.setCustomValidity('Описание должно быть не короче 10 символов');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+            
+            descriptionInput.addEventListener('input', function() {
+                if (this.value.length < 10) {
+                    this.setCustomValidity('Описание должно быть не короче 10 символов');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    /* Стили для формы */
+    .form-control, .form-select {
+        border-radius: 8px;
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        transition: all 0.3s;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #4361ee;
+        box-shadow: 0 0 0 0.25rem rgba(67, 97, 238, 0.25);
+    }
+    
+    .form-label {
+        color: #333;
+        margin-bottom: 8px;
+    }
+    
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+    
+    /* Стили для радио кнопок */
+    .form-check-input {
+        width: 1.2em;
+        height: 1.2em;
+        margin-top: 0.2em;
+    }
+    
+    .form-check-input:checked {
+        background-color: #4361ee;
+        border-color: #4361ee;
+    }
+    
+    .form-check-label {
+        font-weight: 500;
+        margin-left: 8px;
+    }
+    
+    /* Стили для файлового ввода */
+    input[type="file"] {
+        padding: 10px;
+        border: 2px dashed #dee2e6;
+        border-radius: 8px;
+        width: 100%;
+    }
+    
+    input[type="file"]:hover {
+        border-color: #4361ee;
+        background-color: #f8f9fa;
+    }
+    
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .card {
+            border: none;
+            box-shadow: none;
+        }
+        
+        .card-header {
+            border-radius: 0 !important;
+        }
+    }
+</style>
+{% endblock %}

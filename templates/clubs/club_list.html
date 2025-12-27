@@ -1,0 +1,380 @@
+{% extends 'base.html' %}
+
+{% block title %}📚 Список клубов{% endblock %}
+
+{% block extra_css %}
+<style>
+    .club-list-page {
+        --honey-primary: #FFB347;
+        --honey-secondary: #FF8C00;
+        --honey-light: #FFF3CD;
+        --honey-dark: #E67E22;
+        --honey-accent: #FFD166;
+        --wax-color: #F8F1E5;
+        --card-shadow: 0 10px 30px rgba(139, 69, 19, 0.08);
+        --card-shadow-hover: 0 15px 40px rgba(139, 69, 19, 0.15);
+    }
+    
+    /* Фон контейнера */
+    .club-list-page .container {
+        background-color: #FFFCF8;
+        border-radius: 20px;
+        padding: 30px;
+        margin-top: 20px;
+        box-shadow: 0 5px 20px rgba(255, 179, 71, 0.05);
+        border: 1px solid rgba(255, 179, 71, 0.1);
+    }
+    
+    .club-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 30px;
+        margin-top: 30px;
+    }
+    
+    .club-card {
+        background: linear-gradient(135deg, #FFFFFF 0%, #FFFBF5 100%);
+        border-radius: 18px;
+        box-shadow: var(--card-shadow);
+        padding: 25px;
+        transition: all 0.3s ease;
+        border: 2px solid #FFF5E6;
+        display: flex;
+        flex-direction: column;
+        height: 320px;
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+    }
+    
+    /* Эффект приподнятости при наведении */
+    .club-card:hover {
+        transform: translateY(-10px);
+        box-shadow: var(--card-shadow-hover);
+        border-color: var(--honey-accent);
+    }
+    
+    /* Дополнительная тень для отделения от фона */
+    .club-card::before {
+        content: '';
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        right: 5px;
+        bottom: 5px;
+        background: linear-gradient(135deg, var(--honey-light) 0%, var(--wax-color) 100%);
+        border-radius: 15px;
+        z-index: -1;
+        opacity: 0.3;
+        transition: opacity 0.3s;
+    }
+    
+    .club-card:hover::before {
+        opacity: 0.5;
+    }
+    
+    .club-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+        flex-shrink: 0;
+        padding-bottom: 15px;
+        border-bottom: 2px solid rgba(255, 179, 71, 0.2);
+    }
+    
+    .club-name {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #5D4037;
+        margin: 0;
+        flex-grow: 1;
+        padding-right: 10px;
+        text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.8);
+    }
+    
+    .club-description {
+        color: #8B4513;
+        line-height: 1.6;
+        margin: 15px 0;
+        flex-grow: 1;
+        overflow: hidden;
+        position: relative;
+        padding: 10px;
+        background: rgba(255, 243, 205, 0.2);
+        border-radius: 8px;
+        border-left: 3px solid var(--honey-accent);
+    }
+    
+    /* Градиент для обрезки длинного текста */
+    .club-description::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 30px;
+        background: linear-gradient(to bottom, transparent, rgba(255, 251, 245, 0.9));
+        border-radius: 0 0 8px 8px;
+    }
+    
+    .club-meta {
+        font-size: 0.9rem;
+        color: #8B4513;
+        padding: 15px;
+        margin: 0 -25px -25px -25px;
+        background: linear-gradient(to bottom, var(--honey-light), #FFF5E6);
+        border-top: 2px solid var(--honey-accent);
+        border-radius: 0 0 15px 15px;
+        box-shadow: 0 -3px 10px rgba(255, 179, 71, 0.1);
+        flex-shrink: 0;
+    }
+    
+    .created-by {
+        font-weight: 600;
+        color: var(--honey-dark);
+        padding: 3px 8px;
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 5px;
+        display: inline-block;
+        margin-right: 5px;
+    }
+    
+    .created-at {
+        font-style: italic;
+        font-size: 0.85rem;
+        color: #A0522D;
+        padding: 3px 8px;
+        background: rgba(255, 255, 255, 0.5);
+        border-radius: 5px;
+        display: inline-block;
+    }
+    
+    .empty-message {
+        text-align: center;
+        font-size: 1.2rem;
+        color: #8B4513;
+        padding: 60px 40px;
+        background: linear-gradient(135deg, #FFFFFF 0%, #FFFBF5 100%);
+        border-radius: 20px;
+        grid-column: 1 / -1;
+        border: 2px solid var(--honey-accent);
+        margin: 20px 0;
+        box-shadow: var(--card-shadow);
+    }
+    
+    .honey-badge {
+        background: linear-gradient(135deg, var(--honey-primary), var(--honey-secondary));
+        color: white;
+        padding: 8px 15px;
+        border-radius: 25px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 4px 8px rgba(255, 140, 0, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 2px solid white;
+    }
+    
+    .club-btn-primary {
+        background: linear-gradient(135deg, var(--honey-primary), var(--honey-secondary));
+        color: white;
+        border-radius: 10px;
+        padding: 12px 25px;
+        text-decoration: none;
+        display: block;
+        margin-top: 15px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 4px 8px rgba(255, 140, 0, 0.2);
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+    }
+    
+    .club-btn-primary::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, var(--honey-secondary), var(--honey-dark));
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    
+    .club-btn-primary:hover {
+        color: white;
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(255, 140, 0, 0.4);
+    }
+    
+    .club-btn-primary:hover::before {
+        opacity: 1;
+    }
+    
+    .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .creator-info {
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .date-info {
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    /* Эффект разделения между карточками */
+    .club-card + .club-card {
+        margin-top: 0;
+    }
+    
+    /* Подчеркивание заголовка страницы */
+    .page-title-container {
+        border-bottom: 3px solid var(--honey-primary);
+        padding-bottom: 15px;
+        margin-bottom: 25px;
+        background: linear-gradient(to right, rgba(255, 179, 71, 0.1), transparent);
+        border-radius: 10px;
+        padding: 20px;
+    }
+    
+    @media (max-width: 768px) {
+        .club-list {
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+        
+        .club-card {
+            height: auto;
+            min-height: 300px;
+        }
+        
+        .club-list-page .container {
+            padding: 20px;
+            margin: 10px;
+            border-radius: 15px;
+        }
+    }
+    
+    @media (min-width: 1200px) {
+        .club-list {
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 35px;
+        }
+        
+        .club-card {
+            height: 340px;
+        }
+    }
+    
+    /* Анимация появления карточек */
+    @keyframes cardAppear {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .club-card {
+        animation: cardAppear 0.5s ease forwards;
+    }
+    
+    /* Задержка анимации для каждой карточки */
+    .club-card:nth-child(1) { animation-delay: 0.1s; }
+    .club-card:nth-child(2) { animation-delay: 0.2s; }
+    .club-card:nth-child(3) { animation-delay: 0.3s; }
+    .club-card:nth-child(4) { animation-delay: 0.4s; }
+    .club-card:nth-child(5) { animation-delay: 0.5s; }
+    .club-card:nth-child(6) { animation-delay: 0.6s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="club-list-page">
+    <div class="container">
+        <div class="page-title-container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">📚 Список клубов</h1>
+                    <p class="text-muted mb-0">Присоединяйтесь к сообществам по интересам</p>
+                </div>
+                <span class="honey-badge">
+                    <i class="bi bi-collection me-1"></i> {{ clubs|length }} клубов
+                </span>
+            </div>
+        </div>
+        
+        {% if clubs %}
+            <div class="club-list">
+                {% for club in clubs %}
+                    <div class="club-card">
+                        <div class="club-header">
+                            <h2 class="club-name">{{ club.name }}</h2>
+                            <span class="honey-badge">
+                                <i class="bi bi-people-fill"></i> {{ club.members.count }}
+                            </span>
+                        </div>
+                        
+                        <p class="club-description">{{ club.description|truncatechars:180 }}</p>
+                        
+                        <div class="club-meta">
+                            <div class="meta-row">
+                                <div class="creator-info">
+                                    <i class="bi bi-person-circle text-honey-dark"></i>
+                                    <span class="created-by">
+                                        {{ club.created_by.get_full_name|default:club.created_by.username }}
+                                    </span>
+                                </div>
+                                <div class="date-info">
+                                    <i class="bi bi-calendar3 text-honey-dark"></i>
+                                    <span class="created-at">{{ club.created_at|date:"d.m.Y" }}</span>
+                                </div>
+                            </div>
+                            <a href="{% url 'club_detail' club.id %}" class="club-btn-primary">
+                                <i class="bi bi-door-open me-2"></i> Перейти в клуб
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-message">
+                <div class="mb-4">
+                    <i class="bi bi-buildings" style="font-size: 4rem; color: var(--honey-primary);"></i>
+                </div>
+                <h3 class="mb-3">🏢 Клубов пока нет</h3>
+                <p class="lead text-muted">Будьте первым, кто создаст клуб и соберет единомышленников!</p>
+                <a href="{% url 'create_club' %}" class="btn btn-primary btn-lg mt-3 px-4 py-2">
+                    <i class="bi bi-plus-circle me-2"></i> Создать первый клуб
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

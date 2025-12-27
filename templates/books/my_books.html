@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои книги - Книжная коллекция{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>Мои книги</h1>
+        <p class="lead">Здесь вы можете управлять своими книгами</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'add_book' %}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Добавить книгу
+        </a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Всего книг</h5>
+                <p class="card-text display-4">{{ total_books }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Опубликовано</h5>
+                <p class="card-text display-4">{{ published_books }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-secondary mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Черновики</h5>
+                <p class="card-text display-4">{{ unpublished_books }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <ul class="nav nav-tabs card-header-tabs">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#all">Все книги</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#published">Опубликованные</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#drafts">Черновики</a>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body">
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="all">
+                {% include 'books/_book_table.html' with books=books %}
+            </div>
+            <div class="tab-pane fade" id="published">
+                {% with books|dictsortreversed:"created_at" as published_books_list %}
+                    {% with published_books_list|slice:":published_books" as published %}
+                        {% include 'books/_book_table.html' with books=published %}
+                    {% endwith %}
+                {% endwith %}
+            </div>
+            <div class="tab-pane fade" id="drafts">
+                {% with books|dictsortreversed:"created_at" as all_books %}
+                    {% with all_books|slice:"published_books:" as drafts %}
+                        {% include 'books/_book_table.html' with books=drafts %}
+                    {% endwith %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not books %}
+<div class="alert alert-info mt-4">
+    <i class="bi bi-info-circle"></i> У вас еще нет книг. 
+    <a href="{% url 'add_book' %}" class="alert-link">Добавьте первую книгу</a>!
+</div>
+{% endif %}
+{% endblock %}

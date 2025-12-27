@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Запросы на дружбу - BookHive{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Запросы на дружбу</h2>
+        <a href="{% url 'friends_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Назад к друзьям
+        </a>
+    </div>
+    
+    <div class="row">
+        <!-- Входящие запросы -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-envelope"></i> Входящие запросы
+                        {% if received_requests.count > 0 %}
+                        <span class="badge bg-light text-dark ms-2">{{ received_requests.count }}</span>
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if received_requests %}
+                        {% for request in received_requests %}
+                        <div class="border rounded p-3 mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                {% if request.sender.profile.profile_picture %}
+                                    <img src="{{ request.sender.profile.profile_picture.url }}" 
+                                         class="rounded-circle me-3" 
+                                         style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                         style="width: 50px; height: 50px; background-color: var(--honey-accent); color: #5D4037;">
+                                        {{ request.sender.username|first|upper }}
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-0">
+                                        <a href="{% url 'user_detail' request.sender.username %}" class="text-decoration-none">
+                                            {{ request.sender.get_full_name|default:request.sender.username }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">@{{ request.sender.username }}</small>
+                                </div>
+                            </div>
+                            
+                            {% if request.message %}
+                            <p class="mb-2"><strong>Сообщение:</strong> {{ request.message }}</p>
+                            {% endif %}
+                            
+                            <div class="d-flex justify-content-between mt-3">
+                                <small class="text-muted">
+                                    {{ request.created_at|date:"d.m.Y H:i" }}
+                                </small>
+                                <div>
+                                    <a href="{% url 'respond_friend_request' request.pk 'accept' %}" 
+                                       class="btn btn-sm btn-success me-1">
+                                        <i class="bi bi-check-lg"></i> Принять
+                                    </a>
+                                    <a href="{% url 'respond_friend_request' request.pk 'reject' %}" 
+                                       class="btn btn-sm btn-outline-danger"
+                                       onclick="return confirm('Отклонить запрос от {{ request.sender.username }}?')">
+                                        <i class="bi bi-x-lg"></i> Отклонить
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">Нет входящих запросов</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Исходящие запросы -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-send"></i> Исходящие запросы
+                        {% if sent_requests.count > 0 %}
+                        <span class="badge bg-light text-dark ms-2">{{ sent_requests.count }}</span>
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if sent_requests %}
+                        {% for request in sent_requests %}
+                        <div class="border rounded p-3 mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                {% if request.receiver.profile.profile_picture %}
+                                    <img src="{{ request.receiver.profile.profile_picture.url }}" 
+                                         class="rounded-circle me-3" 
+                                         style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                         style="width: 50px; height: 50px; background-color: var(--honey-accent); color: #5D4037;">
+                                        {{ request.receiver.username|first|upper }}
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-0">
+                                        <a href="{% url 'user_detail' request.receiver.username %}" class="text-decoration-none">
+                                            {{ request.receiver.get_full_name|default:request.receiver.username }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">@{{ request.receiver.username }}</small>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <div>
+                                    <span class="badge bg-warning">Ожидание</span>
+                                    <small class="text-muted ms-2">
+                                        Отправлено: {{ request.created_at|date:"d.m.Y H:i" }}
+                                    </small>
+                                </div>
+                                <div>
+                                    <a href="{% url 'cancel_friend_request' request.pk %}" 
+                                       class="btn btn-sm btn-outline-secondary"
+                                       onclick="return confirm('Отменить запрос дружбы для {{ request.receiver.username }}?')">
+                                        <i class="bi bi-trash"></i> Отменить
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">Нет исходящих запросов</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Быстрый поиск -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="bi bi-search"></i> Быстрый поиск друзей</h4>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{% url 'search_users' %}" class="row g-3">
+                <div class="col-md-8">
+                    <input type="text" name="username" class="form-control" placeholder="Введите имя пользователя...">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Найти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .border {
+        border-color: var(--honey-accent) !important;
+    }
+    
+    .card {
+        border: 1px solid var(--honey-accent);
+        background-color: var(--wax-color);
+    }
+    
+    .card-header {
+        border-bottom: 1px solid var(--honey-accent);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+
+{% block title %}Уведомления - Книголюбы{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0"><i class="bi bi-bell"></i> Уведомления</h4>
+                    {% if notifications %}
+                    <small class="text-muted">{{ notifications|length }} уведомлений, {{ unread_count }} непрочитанных</small>
+                    {% endif %}
+                </div>
+                <div>
+                    {% if notifications and unread_count > 0 %}
+                    <button type="button" class="btn btn-sm btn-success me-2" id="mark-all-read-btn">
+                        <i class="bi bi-check-all"></i> Прочитать все
+                    </button>
+                    {% endif %}
+                    {% if notifications %}
+                    <form method="POST" action="{% url 'clear_all_notifications' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить все уведомления?')">
+                            <i class="bi bi-trash"></i> Очистить все
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                {% if notifications %}
+                <div class="list-group list-group-flush">
+                    {% for notification in notifications %}
+                    <div class="list-group-item {% if not notification.is_read %}bg-light border-start border-3 border-primary{% endif %}" 
+                         id="notification-{{ notification.id }}">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div class="flex-grow-1 me-3">
+                                <div class="d-flex align-items-start">
+                                    <div class="me-3">
+                                        {% if notification.notification_type == 'new_message' %}
+                                            <i class="bi bi-chat-text text-primary fs-4"></i>
+                                        {% elif notification.notification_type == 'new_reply' %}
+                                            <i class="bi bi-reply text-success fs-4"></i>
+                                        {% elif notification.notification_type == 'club_invite' %}
+                                            <i class="bi bi-person-plus text-warning fs-4"></i>
+                                        {% elif notification.notification_type == 'mention' %}
+                                            <i class="bi bi-at text-info fs-4"></i>
+                                        {% else %}
+                                            <i class="bi bi-bell text-secondary fs-4"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">
+                                            {{ notification.title }}
+                                            {% if not notification.is_read %}
+                                            <span class="badge bg-primary ms-2">Новое</span>
+                                            {% endif %}
+                                        </h6>
+                                        <p class="mb-1">{{ notification.message }}</p>
+                                        <small class="text-muted">
+                                            <i class="bi bi-clock"></i> {{ notification.created_at|timesince }} назад
+                                            {% if notification.related_club %}
+                                            • <i class="bi bi-people"></i> {{ notification.related_club.name }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    {% if not notification.is_read %}
+                                    <button class="btn btn-outline-success mark-read-btn" 
+                                            data-notification-id="{{ notification.id }}"
+                                            title="Пометить как прочитанное">
+                                        <i class="bi bi-check"></i>
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn btn-outline-danger delete-notification-btn" 
+                                            data-notification-id="{{ notification.id }}"
+                                            title="Удалить уведомление">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                                <br>
+                                {% if notification.related_discussion %}
+                                <a href="{% url 'discussion_detail' notification.related_club.id notification.related_discussion.id %}"
+                                   class="btn btn-sm btn-outline-primary mt-2">
+                                    Перейти
+                                </a>
+                                {% elif notification.related_club %}
+                                <a href="{% url 'club_detail' notification.related_club.id %}"
+                                   class="btn btn-sm btn-outline-primary mt-2">
+                                    Перейти
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-bell-slash display-1 text-muted"></i>
+                    <h5 class="mt-3">Уведомлений нет</h5>
+                    <p class="text-muted">Здесь будут появляться ваши уведомления о новых сообщениях, ответах и других событиях</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if notifications and notifications|length > 10 %}
+            <div class="card-footer text-center">
+                <small class="text-muted">Показано {{ notifications|length }} уведомлений</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Пометить все уведомления как прочитанные
+    $('#mark-all-read-btn').click(function() {
+        $.ajax({
+            url: '{% url "mark_notifications_read" %}',
+            method: 'POST',
+            headers: {'X-CSRFToken': '{{ csrf_token }}'},
+            dataType: 'json',
+            success: function(data) {
+                if (data.success) {
+                    // Удаляем классы непрочитанных
+                    $('.list-group-item').removeClass('bg-light border-start border-3 border-primary');
+                    
+                    // Скрываем кнопки "Пометить как прочитанное"
+                    $('.mark-read-btn').remove();
+                    
+                    // Убираем бейджи "Новое"
+                    $('.badge.bg-primary').remove();
+                    
+                    // Обновляем счетчик непрочитанных
+                    updateUnreadCount(data.unread_count);
+                    
+                    // Скрываем кнопку "Прочитать все"
+                    $('#mark-all-read-btn').hide();
+                    
+                    showNotification('Все уведомления помечены как прочитанные', 'success');
+                }
+            },
+            error: function() {
+                showNotification('Ошибка при обновлении уведомлений', 'error');
+            }
+        });
+    });
+    
+    // Пометить одно уведомление как прочитанное
+    $('.mark-read-btn').click(function() {
+        const btn = $(this);
+        const notificationId = btn.data('notification-id');
+        const notificationItem = $('#notification-' + notificationId);
+        
+        $.ajax({
+            url: `/clubs/notifications/mark-read/${notificationId}/`,
+            method: 'POST',
+            headers: {'X-CSRFToken': '{{ csrf_token }}'},
+            dataType: 'json',
+            success: function(data) {
+                if (data.success) {
+                    // Удаляем классы непрочитанных
+                    notificationItem.removeClass('bg-light border-start border-3 border-primary');
+                    
+                    // Убираем бейдж "Новое"
+                    notificationItem.find('.badge.bg-primary').remove();
+                    
+                    // Убираем кнопку "Пометить как прочитанное"
+                    btn.remove();
+                    
+                    // Обновляем счетчик непрочитанных
+                    updateUnreadCount(data.unread_count);
+                    
+                    showNotification('Уведомление помечено как прочитанное', 'success');
+                }
+            },
+            error: function() {
+                showNotification('Ошибка при обновлении уведомления', 'error');
+            }
+        });
+    });
+    
+    // Удалить уведомление
+    $('.delete-notification-btn').click(function() {
+        if (!confirm('Удалить это уведомление?')) {
+            return;
+        }
+        
+        const btn = $(this);
+        const notificationId = btn.data('notification-id');
+        const notificationItem = $('#notification-' + notificationId);
+        
+        $.ajax({
+            url: `/clubs/notifications/delete/${notificationId}/`,
+            method: 'POST',
+            headers: {'X-CSRFToken': '{{ csrf_token }}'},
+            dataType: 'json',
+            success: function(data) {
+                if (data.success) {
+                    // Плавно скрываем и удаляем уведомление
+                    notificationItem.fadeOut(300, function() {
+                        $(this).remove();
+                        
+                        // Проверяем, остались ли уведомления
+                        if ($('.list-group-item').length === 0) {
+                            location.reload(); // Перезагружаем страницу, если уведомлений не осталось
+                        }
+                        
+                        // Обновляем счетчик непрочитанных
+                        updateUnreadCount(data.unread_count);
+                    });
+                    
+                    showNotification('Уведомление удалено', 'success');
+                }
+            },
+            error: function() {
+                showNotification('Ошибка при удалении уведомления', 'error');
+            }
+        });
+    });
+    
+    // Функция обновления счетчика непрочитанных в навигации
+    function updateUnreadCount(count) {
+        const badge = $('.notification-badge');
+        if (count > 0) {
+            badge.text(count).show();
+        } else {
+            badge.hide();
+        }
+        
+        // Обновляем текст в заголовке
+        const unreadText = $('.card-header small');
+        const total = $('.list-group-item').length;
+        unreadText.text(`${total} уведомлений, ${count} непрочитанных`);
+    }
+    
+    // Функция показа всплывающих уведомлений
+    function showNotification(message, type) {
+        const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+        const icon = type === 'success' ? 'bi-check-circle' : 'bi-exclamation-triangle';
+        
+        const alert = $(`
+            <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                 style="top: 20px; right: 20px; z-index: 1050; min-width: 300px;">
+                <i class="bi ${icon} me-2"></i>${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `);
+        
+        $('body').append(alert);
+        
+        // Автоматическое скрытие через 3 секунды
+        setTimeout(function() {
+            alert.alert('close');
+        }, 3000);
+    }
+});
+</script>
+
+<style>
+.list-group-item {
+    transition: all 0.3s ease;
+}
+
+.list-group-item:hover {
+    background-color: #f8f9fa !important;
+}
+
+.btn-group .btn {
+    padding: 0.25rem 0.5rem;
+}
+
+.badge {
+    font-size: 0.65rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.position-fixed {
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои клубы - Книголюбы{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">Мои клубы</h1>
+
+        <!-- Созданные мной клубы -->
+        {% if created_clubs %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-star-fill text-warning"></i> Клубы, созданные мной</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for club in created_clubs %}
+                    <a href="{% url 'club_detail' club.id %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                <h6 class="mb-1">{{ club.name }}</h6>
+                                <p class="mb-1 text-muted">{{ club.description|truncatechars:150 }}</p>
+                                <small>
+                                    <i class="bi bi-people"></i> {{ club.members.count }} участников
+                                    • <i class="bi bi-calendar"></i> Создан {{ club.created_at|date:"d.m.Y" }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary">Создатель</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Клубы, в которых я состою -->
+        {% if user_clubs %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-people-fill text-primary"></i> Клубы, в которых я состою</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for club in user_clubs %}
+                    <a href="{% url 'club_detail' club.id %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                <h6 class="mb-1">{{ club.name }}</h6>
+                                <p class="mb-1 text-muted">{{ club.description|truncatechars:150 }}</p>
+                                <small>
+                                    <i class="bi bi-people"></i> {{ club.members.count }} участников
+                                    • <i class="bi bi-person-circle"></i> Создатель: {{ club.created_by.username }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if club.created_by == user %}
+                                    <span class="badge bg-primary">Создатель</span>
+                                {% else %}
+                                    <span class="badge bg-success">Участник</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Вы пока не состоите ни в одном клубе.
+            <a href="{% url 'club_list' %}">Посмотрите список клубов</a>, чтобы присоединиться.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
